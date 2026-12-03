@@ -213,7 +213,7 @@ Kept, except:
 
 | Key | Type | Label | Notes |
 |-----|------|-------|-------|
-| `exemption_check_fs_circulation` | Single choice | Have the financial statements been sent to all members within five months after the financial year-end? | Private, statements to prepare. Options: "Yes", offered only when the statements are ready; "Not yet, but they will be sent within five months" (**new**), offered only while the five months have not passed and the statements are ready or their estimated completion date is within the five months (template version 13); "No". A note explains when only "No" remains. |
+| `exemption_check_fs_circulation` | Single choice | Have the financial statements been sent to all members on or before {deadline} (five months after the financial year-end)? `{deadline}` is the financial year-end plus five months, e.g. "30 November 2026" (template version 14, label token `{{date:financial_year_end+5m|the deadline}}`). | Private, statements to prepare. Skipped when the statements are not ready and their estimated completion date is after the deadline: a note then says they cannot be sent in time and an AGM is required (template version 14). Options: "Yes", offered only when the statements are ready; "Not yet, but they will be sent within five months" (**new**), offered only while the five months have not passed and the statements are ready or their estimated completion date is within the five months (template version 13); "No". A note explains when the five months have already passed. |
 | `date_fs_circulation` | Date | Date the financial statements were sent | If Yes. |
 | `agm_member_request` | Yes/no | Has any member or the auditor asked for an AGM? | Replaces `agm_member_request` and `agm_member_request_2`. Shown when an exemption route is met. |
 | `agm_exemption_msg` | Info | "The company is exempt from holding an AGM for this financial year." For "Not yet": add "provided the financial statements are sent within five months after the financial year-end". | Route met and no request. |
@@ -248,7 +248,7 @@ Kept, except:
 | Public company type | AGM required. No exemption questions. |
 | Private, exempt dormant | Route met. |
 | Private, statements sent within five months ("Yes" or "Not yet, but they will be") | Route met. |
-| Private, statements not sent within five months, not exempt dormant | AGM required. |
+| Private, statements not sent within five months, or estimated completion after the deadline, not exempt dormant | AGM required. |
 | Route met, a member or the auditor asked for an AGM | AGM required. |
 | Route met, no request | Exempt; the company may still choose to hold an AGM. |
 | AGM required, or the company chooses to hold one | Show notice, date, time, venue and agenda. |

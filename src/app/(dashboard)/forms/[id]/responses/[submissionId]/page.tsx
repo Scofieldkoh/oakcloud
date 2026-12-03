@@ -1,5 +1,6 @@
 'use client';
 
+import { resolveFieldLabelTokens } from '@/lib/forms/label-tokens';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -421,9 +422,10 @@ export default function FormResponseDetailPage() {
     if (!form || !submission) return [] as ResponsePage[];
 
     const pages: ResponsePage[] = [{ items: [] }];
+    const fields = resolveFieldLabelTokens(form.fields, submissionAnswers);
 
-    for (let index = 0; index < form.fields.length; index += 1) {
-      const field = form.fields[index];
+    for (let index = 0; index < fields.length; index += 1) {
+      const field = fields[index];
 
       if (field.type === 'PAGE_BREAK') {
         if (isBlockDivider(field)) {
@@ -434,8 +436,8 @@ export default function FormResponseDetailPage() {
           const sectionFields: FormField[] = [];
           let cursor = index + 1;
 
-          while (cursor < form.fields.length) {
-            const candidate = form.fields[cursor];
+          while (cursor < fields.length) {
+            const candidate = fields[cursor];
             if (isRepeatEndMarker(candidate)) {
               break;
             }
