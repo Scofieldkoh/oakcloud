@@ -767,44 +767,62 @@ class Session implements SentrowebSession {
       throw new SentrowebError('LAYOUT_CHANGED');
     }
     if (details.country !== null) {
+      const country = details.country;
       throwIfAborted(signal);
-      await page.click(search.countryDropdown);
+      // A wrapper click can leave the real menu closed and focus on the page body. Target the
+      // dropdown's search input explicitly so typing reaches its country filter.
+      await page.click(search.countryFilterInput);
+      await page.focus(search.countryFilterInput);
       await sleep(CHECKBOX_SETTLE_MS);
       // Typing narrows the list; the option is then picked by its exact text, never by "first".
-      await page.keyboard.type(details.country);
+      await page.keyboard.type(country);
       await sleep(CHECKBOX_SETTLE_MS);
       // The recorded flow typed the name and pressed Enter, which takes the first listed option.
       // That is used only when the first listed option is exactly the wanted one; otherwise (the
       // text also narrows to other countries: "Guinea") the exact option is clicked.
-      const firstListed = await page.evaluate(
-        (itemSelector, textSelector) => {
-          const visible = Array.from(document.querySelectorAll(itemSelector)).filter((item) => {
-            const text = (item.querySelector(textSelector)?.textContent ?? '').trim();
-            return text !== '' && (item as HTMLElement).offsetParent !== null;
-          });
-          return (visible[0]?.querySelector(textSelector)?.textContent ?? '').replace(/\s+/g, ' ').trim();
-        },
-        search.countryItem,
-        search.countryItemText,
+      const firstListed = await pollUntil(
+        () => page.evaluate(
+          (itemSelector, textSelector, wanted) => {
+            const visible = Array.from(document.querySelectorAll(itemSelector)).filter((item) =>
+              (item as HTMLElement).offsetParent !== null,
+            );
+            const texts = visible.map((item) =>
+              (item.querySelector(textSelector)?.textContent ?? '').replace(/\s+/g, ' ').trim(),
+            ).filter(Boolean);
+            return texts.includes(wanted) ? texts[0] : null;
+          },
+          search.countryItem,
+          search.countryItemText,
+          country,
+        ),
+        { timeoutMs: this.stepMs, signal, onTimeout: () => new SentrowebError('LAYOUT_CHANGED') },
       );
       // Enter is pressed only while SEARCH is disabled, so it cannot submit the form on its own.
-      if (firstListed === details.country && (await page.$(search.submitEnabled)) === null) {
+      if (firstListed === country && (await page.$(search.submitEnabled)) === null) {
         await page.keyboard.press('Enter');
       } else {
         const option = await page.evaluateHandle(
           (itemSelector, textSelector, wanted) => {
             const matches = Array.from(document.querySelectorAll(itemSelector)).filter(
-              (item) => (item.querySelector(textSelector)?.textContent ?? '').replace(/\s+/g, ' ').trim() === wanted,
+              (item) => (item as HTMLElement).offsetParent !== null &&
+                (item.querySelector(textSelector)?.textContent ?? '').replace(/\s+/g, ' ').trim() === wanted,
             );
             return matches.length === 1 ? matches[0] : null;
           },
           search.countryItem,
           search.countryItemText,
-          details.country,
+          country,
         );
         const element = option.asElement() as ElementHandle<Element> | null;
-        if (!element) throw new SentrowebError('LAYOUT_CHANGED');
-        await element.click();
+        if (!element) {
+          await option.dispose();
+          throw new SentrowebError('LAYOUT_CHANGED');
+        }
+        try {
+          await element.click();
+        } finally {
+          await element.dispose();
+        }
       }
       await sleep(CHECKBOX_SETTLE_MS);
     }

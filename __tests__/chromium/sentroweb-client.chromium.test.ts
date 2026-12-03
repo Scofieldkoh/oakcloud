@@ -160,6 +160,31 @@ describe('Sentroweb client against a fake Sentroweb', () => {
       expect(server.searches[0].country).toBe('Guinea');
     });
 
+    it.each(['China', 'Guinea'])('opens the country dropdown through its input and waits for %s to be visible', async (country) => {
+      const server = await start({ countryInputOnly: true, countryMenuDelayMs: 1_200 });
+      const session = await open(server);
+      const outcome = await session.search({ name: CLEAR_INDIVIDUAL, searchType: 'INDIVIDUAL', ...DETAILS, country, gender: 'MALE' });
+
+      expect(server.searches).toHaveLength(1);
+      expect(server.searches[0]).toMatchObject({ country, dateOfBirth: DETAILS.dateOfBirth, gender: 'MALE' });
+      expect(parseSentrowebResult('INDIVIDUAL', outcome.json, outcome.domTitles, {
+        expectedName: CLEAR_INDIVIDUAL,
+        expectedCountry: country,
+        expectedDateOfBirth: DETAILS.dateOfBirth,
+      }).status).toBe('CLEAR');
+    });
+
+    it('a country menu that stays hidden fails before SEARCH without clicking a hidden option', async () => {
+      const server = await start({ countryInputOnly: true, countryMenuDelayMs: 10_000 });
+      const session = await open(server, { timeouts: { stepMs: 2_000 } });
+      const error = await failureOf(session.search({ name: CLEAR_INDIVIDUAL, searchType: 'INDIVIDUAL', country: 'China' }));
+
+      expect(error.code).toBe('LAYOUT_CHANGED');
+      expect(error.searchSubmitted).toBeFalsy();
+      expect(server.count('checkquota')).toBe(0);
+      expect(server.count('search')).toBe(0);
+    });
+
     it('sends the country alone, or the birth date alone, when only one is held', async () => {
       const server = await start();
       const session = await open(server);

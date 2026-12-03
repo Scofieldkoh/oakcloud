@@ -247,6 +247,10 @@ Sentroweb is a third-party web app and can change without notice.
   account ids and login values.
 - The browser client is `src/services/sentroweb/client.ts`; the service is
   `src/services/sentroweb/check.service.ts`.
+- Country selection clicks and focuses the dropdown's search input before typing, then waits for
+  the exact country option to be visible. A wrapper click can leave the menu closed and produce a
+  `not-clickable` failure in the `set-country` step. A menu that stays hidden fails with
+  `LAYOUT_CHANGED` before SEARCH; hidden options are never selected.
 
 ### Tests
 
