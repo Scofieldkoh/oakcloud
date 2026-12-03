@@ -6,6 +6,7 @@
  * Creates a DRAFT form, or updates the unpublished one already seeded. A published
  * copy is never changed; a new draft is created beside it instead.
  */
+import 'dotenv/config';
 import { pathToFileURL } from 'node:url';
 import { prisma } from '../src/lib/prisma';
 import { seedAnnualReturnDeclarationForm } from '../src/services/form-template.service';

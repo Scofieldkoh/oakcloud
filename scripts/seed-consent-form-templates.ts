@@ -11,6 +11,7 @@
  * over it as a new version (in-app edits, including a contacts shortlist,
  * are overwritten).
  */
+import 'dotenv/config';
 import { pathToFileURL } from 'node:url';
 import { prisma } from '../src/lib/prisma';
 import { ensureA4ServerDomGlobals } from '../src/lib/document-editor/a4-server-dom';
