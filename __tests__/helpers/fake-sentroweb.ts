@@ -64,6 +64,10 @@ export interface FakeOptions {
   resolveCase: (name: string, searchType: 'INDIVIDUAL' | 'ENTITY') => FixtureCase;
   /** `ignored`: clicking a country option does nothing, so the dropdown keeps showing its placeholder. */
   countrySelection: 'works' | 'ignored' | 'wrong-option';
+  /** Clicking the wrapper leaves the country menu closed; only the search input opens it. */
+  countryInputOnly: boolean;
+  /** Delay before the country menu opens, like an asynchronously rendered dropdown. */
+  countryMenuDelayMs: number;
   /** The page rewrites a typed birth date (like a date picker that reformats it). */
   rewriteDateOfBirth: boolean;
   /** Ticking Individual does not draw the date of birth field (`date`) or the Male and Female boxes (`gender`). */
@@ -110,6 +114,8 @@ const DEFAULTS: FakeOptions = {
   omitResultTitles: false,
   expireSessionOnMainRequest: null,
   countrySelection: 'works',
+  countryInputOnly: false,
+  countryMenuDelayMs: 0,
   rewriteDateOfBirth: false,
   omitIndividualFields: 'none',
   staleGender: 'none',
@@ -306,7 +312,11 @@ function mainPage(options: FakeOptions): string {
   const dropdown = form.querySelector('.searchCountry');
   const filter = dropdown.querySelector('input.search');
   const shown = dropdown.querySelector(':scope > .text');
-  dropdown.addEventListener('click', () => { dropdown.classList.add('visible'); filter.focus(); });
+  dropdown.addEventListener('click', (event) => {
+    if (${options.countryInputOnly} && event.target !== filter) return;
+    filter.focus();
+    setTimeout(() => dropdown.classList.add('visible'), ${options.countryMenuDelayMs});
+  });
   filter.addEventListener('input', () => {
     const term = filter.value.toLowerCase();
     dropdown.querySelectorAll('.menu .item').forEach((item) =>
