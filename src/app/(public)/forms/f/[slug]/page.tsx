@@ -1,5 +1,6 @@
 'use client';
 
+import { resolveFieldTextTokens } from '@/lib/forms/label-tokens';
 import React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -419,11 +420,12 @@ export default function PublicFormPage() {
 
     for (const field of orderedFields) {
       const fieldTranslation = parseObject(localizedFieldTranslations[field.key]);
-      fieldMap.set(field.id, withLocalizedFieldText(field, fieldTranslation, activeLocale));
+      const localized = withLocalizedFieldText(field, fieldTranslation, activeLocale);
+      fieldMap.set(field.id, resolveFieldTextTokens(localized, answers));
     }
 
     return fieldMap;
-  }, [orderedFields, activeLocaleTranslation.fields, activeLocale]);
+  }, [orderedFields, activeLocaleTranslation.fields, activeLocale, answers]);
 
   function getLocalizedField(field: PublicField): PublicField {
     return localizedFieldsById.get(field.id) || field;

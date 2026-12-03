@@ -1,5 +1,6 @@
 /** Excel and CSV export of form responses. */
 
+import { resolveLabelTokens } from '@/lib/forms/label-tokens';
 import ExcelJS from 'exceljs';
 import { FormFieldType, Prisma, type FormUpload } from '@/generated/prisma';
 import { parseObject, toAnswerRecord } from '@/lib/form-utils';
@@ -152,7 +153,7 @@ export async function exportFormResponsesExcel(
     'Attachment Count',
     'Attachment Filenames',
     'Attachment Links',
-    ...displayFields.map((f) => f.label || f.key),
+    ...displayFields.map((f) => (f.label ? resolveLabelTokens(f.label, {}) : '') || f.key),
   ]).slice(9);
   const fieldTypeByKey = new Map(displayFields.map((field) => [field.key, field.type]));
   const selectedSubmissionIds = normalizeExportIds(input.submissionIds);
@@ -355,7 +356,7 @@ export async function exportFormResponsesCsv(
     (f) => !['PAGE_BREAK', 'PARAGRAPH', 'HTML'].includes(f.type)
   );
   const fieldKeys = displayFields.map((f) => f.key);
-  const fieldLabels = uniqueExportColumnNames(displayFields.map((f) => f.label || f.key));
+  const fieldLabels = uniqueExportColumnNames(displayFields.map((f) => (f.label ? resolveLabelTokens(f.label, {}) : '') || f.key));
 
   const header = ['submission_id', 'submitted_at', 'respondent_name', 'respondent_email', ...fieldLabels];
   const rows = submissions.map((sub) => {

@@ -3,6 +3,7 @@ import {
   type FormField,
   type FormUpload,
 } from '@/generated/prisma';
+import { resolveFieldLabelTokens } from '@/lib/forms/label-tokens';
 import DOMPurify from 'dompurify';
 import { JSDOM } from 'jsdom';
 import { generatePDF } from '@/services/document-export.service';
@@ -389,6 +390,7 @@ export function buildSubmissionPdfHtml(input: {
   submissionMetadata?: unknown;
   timeZone?: string;
 }): { contentHtml: string; footerHtml: string } {
+  input = { ...input, fields: resolveFieldLabelTokens(input.fields, input.answers) };
   const prefill = readStoredPrefill(input.submissionMetadata);
   const prefillChanges = prefill ? getPrefillChanges(prefill.baseline, input.answers) : null;
   const settings = parseObject(input.formSettings);
