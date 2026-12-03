@@ -10,6 +10,7 @@
  * starter layout over it as a new version (in-app edits are overwritten) and
  * resets the First Board Resolution's preset resolutions.
  */
+import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { prisma } from '../src/lib/prisma';
