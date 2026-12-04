@@ -179,6 +179,8 @@ export default function PublicFormPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
+  // A signed-in staff member resuming a client's draft may move between pages without completing them.
+  const [staffAccess, setStaffAccess] = useState(false);
   const [prefillBaseline, setPrefillBaseline] = useState<Record<string, unknown> | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [pageIssueMessages, setPageIssueMessages] = useState<string[]>([]);
@@ -533,6 +535,7 @@ export default function PublicFormPage() {
           setOpenInlineTooltips({});
           setDraftSession(null);
           setPendingDraftRestore(null);
+          setStaffAccess(false);
         }
 
         if (
@@ -555,6 +558,7 @@ export default function PublicFormPage() {
             }
 
             if (!isCancelled) {
+              setStaffAccess((draftData as Record<string, unknown>).staffAccess === true);
               applyResolvedDraftPayload(
                 draftData as Record<string, unknown>,
                 requestedDraftCode,
@@ -829,8 +833,9 @@ export default function PublicFormPage() {
   }, [pages, currentPage, answers, conditionEvaluationOptions]);
 
   const firstProgressStopPage = useMemo(() => (
-    pages.findIndex((pageFields) => hasActiveProgressStopInfoBlock(pageFields, answers, repeatSectionCounts, orderedFields))
-  ), [pages, answers, repeatSectionCounts, orderedFields]);
+    staffAccess ? -1
+      : pages.findIndex((pageFields) => hasActiveProgressStopInfoBlock(pageFields, answers, repeatSectionCounts, orderedFields))
+  ), [staffAccess, pages, answers, repeatSectionCounts, orderedFields]);
 
   const isCurrentPageProgressStopped = firstProgressStopPage === currentPage;
 
@@ -1310,6 +1315,13 @@ export default function PublicFormPage() {
     } else if (hasReviewStep) {
       setIsReviewing(true);
     }
+    scrollToFormTop();
+  }
+
+  /** Staff only: move on without completing this page; the client still completes it before submitting. */
+  function handleStaffSkipPage() {
+    setPageIssueMessages([]);
+    setCurrentPage((prev) => Math.min(prev + 1, pages.length - 1));
     scrollToFormTop();
   }
 
@@ -4146,6 +4158,12 @@ export default function PublicFormPage() {
                 {uiLabel('preview_notice')}
               </p>
             )}
+            {staffAccess && (
+              <p role="note" className="mt-3 rounded-lg border border-status-info/40 bg-status-info/5 px-3 py-2 text-xs text-text-primary">
+                Staff access: you are signed in, so you can use Skip page to reach any page, add answers or documents, then save the draft.
+                The client still has to complete every required question before submitting.
+              </p>
+            )}
           </div>
         )}
 
@@ -4257,6 +4275,12 @@ export default function PublicFormPage() {
                 {isSavingDraft
                   ? (draftSession ? localizedUiLabels.updating_draft : localizedUiLabels.saving_draft)
                   : (draftBannerFeedback && draftSession ? localizedUiLabels.draft_updated : draftSession ? localizedUiLabels.update_draft : localizedUiLabels.save_draft)}
+              </Button>
+            )}
+            {staffAccess && !isReviewing && currentPage < pages.length - 1 && (
+              <Button type="button" variant="secondary" size="sm" onClick={handleStaffSkipPage}
+                title="Staff only: go to the next page without completing this one">
+                Skip page
               </Button>
             )}
             {!isCurrentPageProgressStopped && (

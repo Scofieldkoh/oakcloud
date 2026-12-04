@@ -283,6 +283,8 @@ Staff choose a company. The server creates a draft of the published ARD form wit
 
 Alternatives rejected: a company token in the URL with a public endpoint returning company data (new public surface for personal data), and a client portal login (far larger build).
 
+**Staff preparing a draft (added 2026-12-04).** Staff often prepare part of the draft before the client sees it, for example uploading the financial statements the firm prepared. When a signed-in user of the form's workspace with document update permission opens a resume link, the draft response returns `staffAccess: true` (`getPublicDraftByCode`, `src/app/api/forms/public/[slug]/drafts/[draftCode]/route.ts`). The page then shows a staff notice and a **Skip page** button that moves on without validating the page, and progress-stop notes do not hold staff back. Staff save the draft and send the same link; the client still completes every required question, and submission is validated in full as before.
+
 ### 5.3 Data mapping
 
 All values come from `getCompanyFullDetails` (`src/services/company.service.ts`). Build the mapping as a pure function, `buildAnnualReturnPrefill(company)`, in `src/lib/forms/annual-return-prefill.ts`.
