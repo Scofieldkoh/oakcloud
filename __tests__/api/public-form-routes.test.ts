@@ -10,7 +10,12 @@ const mocks = vi.hoisted(() => ({
   savePublicDraft: vi.fn(),
   getPublicDraftByCode: vi.fn(),
   emailPublicFormDraft: vi.fn(),
+  getSession: vi.fn(),
+  hasPermission: vi.fn(),
 }));
+
+vi.mock('@/lib/auth', () => ({ getSession: mocks.getSession }));
+vi.mock('@/lib/rbac', () => ({ hasPermission: mocks.hasPermission }));
 
 vi.mock('@/lib/rate-limit', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/rate-limit')>()),
@@ -245,7 +250,7 @@ describe('GET /api/forms/public/[slug]/drafts/[draftCode]', () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ draftCode: 'AB12C', answers: { name: 'Jane' } });
-    expect(mocks.getPublicDraftByCode).toHaveBeenCalledWith(SLUG, 'AB12C', ACCESS_TOKEN);
+    expect(mocks.getPublicDraftByCode).toHaveBeenCalledWith(SLUG, 'AB12C', ACCESS_TOKEN, { hasStaffAccess: expect.any(Function) });
     expect(mocks.checkRateLimit).toHaveBeenCalledWith(`form-draft-resume:${IP}:${SLUG}`, expect.any(Object));
   });
 
@@ -317,5 +322,42 @@ describe('POST /api/forms/public/[slug]/drafts/[draftCode]/email', () => {
 
     expect(response.status).toBe(403);
     expect(await response.json()).toEqual({ error: 'Forbidden' });
+  });
+});
+
+describe('staff access when resuming a draft', () => {
+  const TENANT = 'tenant-a';
+  async function resolveStaffAccess(): Promise<(tenantId: string) => Promise<boolean>> {
+    mocks.checkRateLimit.mockReturnValue(allowed);
+    mocks.getPublicDraftByCode.mockResolvedValue({ draftCode: 'AB12C', answers: {}, staffAccess: false });
+    const { GET } = await import('@/app/api/forms/public/[slug]/drafts/[draftCode]/route');
+    await GET(jsonRequest(`/api/forms/public/${SLUG}/drafts/AB12C?token=${ACCESS_TOKEN}`),
+      { params: Promise.resolve({ slug: SLUG, draftCode: 'AB12C' }) });
+    return mocks.getPublicDraftByCode.mock.calls.at(-1)![3].hasStaffAccess;
+  }
+
+  beforeEach(() => {
+    mocks.getSession.mockReset();
+    mocks.hasPermission.mockReset();
+  });
+
+  it('is denied without a signed-in user', async () => {
+    mocks.getSession.mockResolvedValue(null);
+    expect(await (await resolveStaffAccess())(TENANT)).toBe(false);
+    expect(mocks.hasPermission).not.toHaveBeenCalled();
+  });
+
+  it('is denied to staff of another workspace', async () => {
+    mocks.getSession.mockResolvedValue({ id: 'u1', tenantId: 'tenant-b', isSuperAdmin: false });
+    expect(await (await resolveStaffAccess())(TENANT)).toBe(false);
+  });
+
+  it('needs permission to update documents in the form workspace', async () => {
+    mocks.getSession.mockResolvedValue({ id: 'u1', tenantId: TENANT, isSuperAdmin: false });
+    mocks.hasPermission.mockResolvedValue(false);
+    expect(await (await resolveStaffAccess())(TENANT)).toBe(false);
+    mocks.hasPermission.mockResolvedValue(true);
+    expect(await (await resolveStaffAccess())(TENANT)).toBe(true);
+    expect(mocks.hasPermission).toHaveBeenCalledWith('u1', 'document', 'update');
   });
 });

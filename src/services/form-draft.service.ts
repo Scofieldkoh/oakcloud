@@ -69,6 +69,8 @@ export interface PublicDraftResumeResult extends PublicDraftSaveResult {
   answers: Record<string, unknown>;
   metadata: Record<string, unknown>;
   uploadsByFieldKey: Record<string, PublicDraftUploadStatus[]>;
+  /** A signed-in staff member of the form's workspace may move between pages without completing them. */
+  staffAccess: boolean;
 }
 
 const DRAFT_CODE_LENGTH = 5;
@@ -772,7 +774,8 @@ export async function savePublicDraft(
 export async function getPublicDraftByCode(
   slug: string,
   draftCode: string,
-  accessToken: string
+  accessToken: string,
+  options: { hasStaffAccess?: (tenantId: string) => Promise<boolean> } = {},
 ): Promise<PublicDraftResumeResult> {
   const form = await prisma.form.findFirst({
     where: {
@@ -848,6 +851,7 @@ export async function getPublicDraftByCode(
     answers,
     metadata,
     uploadsByFieldKey: buildDraftUploadsByFieldKey(form.fields, answers, uploads),
+    staffAccess: options.hasStaffAccess ? await options.hasStaffAccess(form.tenantId).catch(() => false) : false,
   };
 }
 
