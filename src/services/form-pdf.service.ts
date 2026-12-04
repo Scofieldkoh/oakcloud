@@ -9,6 +9,7 @@ import { JSDOM } from 'jsdom';
 import { generatePDF } from '@/services/document-export.service';
 import {
   evaluateCondition,
+  getRepeatRowContext,
   formatChoiceAnswer,
   formatTimeTimezoneAnswer,
   isEmptyValue,
@@ -715,8 +716,9 @@ export function buildSubmissionPdfHtml(input: {
       for (const [k, v] of Object.entries(input.answers)) {
         rowAnswers[k] = Array.isArray(v) ? v[rowIndex] : (rowIndex === 0 ? v : undefined);
       }
+      const rowContext = getRepeatRowContext(input.answers, rowIndex);
       const rowFields = item.fields.filter(
-        (f) => f.type !== 'HIDDEN' && evaluateCondition(f.condition, rowAnswers, { fields: item.fields })
+        (f) => f.type !== 'HIDDEN' && evaluateCondition(f.condition, rowContext, { fields: item.fields })
       );
       if (rowFields.length === 0) return '';
       return `

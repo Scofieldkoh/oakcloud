@@ -23,6 +23,7 @@ import {
   FORM_RESPONSE_REVIEW_STATUS_OPTIONS,
   WIDTH_CLASS,
   evaluateCondition,
+  getRepeatRowContext,
   hasUnresolvedFormSubmissionAiWarning,
   isEmptyValue,
   parseFormAiSettings,
@@ -284,14 +285,6 @@ function getRepeatRowValue(value: unknown, rowIndex: number): unknown {
     return value[rowIndex];
   }
   return rowIndex === 0 ? value : undefined;
-}
-
-function buildRowAnswers(answers: Record<string, unknown>, rowIndex: number): Record<string, unknown> {
-  const rowAnswers: Record<string, unknown> = {};
-  for (const [answerKey, answerValue] of Object.entries(answers)) {
-    rowAnswers[answerKey] = getRepeatRowValue(answerValue, rowIndex);
-  }
-  return rowAnswers;
 }
 
 function getRepeatSectionRowCount(
@@ -1391,10 +1384,10 @@ export default function FormResponseDetailPage() {
 
                       <div className="space-y-3">
                         {Array.from({ length: item.rowCount }).map((_, rowIndex) => {
-                          const rowAnswers = buildRowAnswers(submissionAnswers, rowIndex);
+                          const rowContext = getRepeatRowContext(submissionAnswers, rowIndex);
                           const rowFields = item.fields.filter((sectionField) => (
                             isResponseAnswerField(sectionField) &&
-                            evaluateCondition(sectionField.condition, rowAnswers, { fields: item.fields })
+                            evaluateCondition(sectionField.condition, rowContext, { fields: item.fields })
                           ));
 
                           if (rowFields.length === 0) return null;

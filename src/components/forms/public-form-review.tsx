@@ -3,6 +3,7 @@
 import { AlertTriangle, CheckCircle2, Info, PenLine } from 'lucide-react';
 import {
   evaluateCondition,
+  getRepeatRowContext,
   formatTimeTimezoneAnswer,
   isEmptyValue,
   parseChoiceOptions,
@@ -129,14 +130,6 @@ export function formatReviewValue(
   return null;
 }
 
-function rowContext(answers: Record<string, unknown>, rowIndex: number): Record<string, unknown> {
-  const context: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(answers)) {
-    context[key] = Array.isArray(value) ? value[rowIndex] : value;
-  }
-  return context;
-}
-
 export function buildReviewSections(input: {
   pages: PublicFormField[][];
   allFields: PublicFormField[];
@@ -176,7 +169,7 @@ export function buildReviewSections(input: {
 
         const rows: ReviewEntry[][] = [];
         for (let rowIndex = 0; rowIndex < rowCount; rowIndex += 1) {
-          const context = rowContext(answers, rowIndex);
+          const context = getRepeatRowContext(answers, rowIndex);
           const row: ReviewEntry[] = [];
           for (const sectionField of sectionFields) {
             if (!evaluateCondition(sectionField.condition, context, { fields: sectionFields })) continue;

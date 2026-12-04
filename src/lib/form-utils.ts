@@ -1457,7 +1457,11 @@ function isAnswerField(field: ConditionalAnswerField): boolean {
   return field.type !== 'PAGE_BREAK' && field.type !== 'PARAGRAPH' && field.type !== 'HTML';
 }
 
-function getRepeatRowContext(answers: Record<string, unknown>, rowIndex: number): Record<string, unknown> {
+/**
+ * Answers as seen by the conditions of one repeat-section row: repeat fields give
+ * that row's value, and ordinary answers stay available on every row.
+ */
+export function getRepeatRowContext(answers: Record<string, unknown>, rowIndex: number): Record<string, unknown> {
   const context: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(answers)) {
     context[key] = Array.isArray(value) ? value[rowIndex] : value;
